@@ -34,7 +34,7 @@
     const D=JSON.parse(document.getElementById('traceData').textContent);
     const drawing=document.getElementById('drawing');
     const C={ink:'#173b33',muted:'#5c7468',line:'#ccd9d0',query:'#167d8b',candidate:'#b78331',match:'#1f6742',ghost:'#9eafa3'};
-    const LEFT=58,RIGHT=942,WIDTH=RIGHT-LEFT,PER=11.5,TOTAL=PER*3;
+    const LEFT=58,RIGHT=942,WIDTH=RIGHT-LEFT,PER=13.25,TOTAL=PER*3;
     let time=matchMedia('(prefers-reduced-motion: reduce)').matches?TOTAL:0;
     let previous=null,parentVisible=true,lastFrame=-1;
     const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -52,7 +52,10 @@
     const gc=(values,x,y,w,h,query=false)=>values.map((v,i)=>rect(x+i*w/values.length,y,w/values.length+.25,h,query?`hsl(187 42% ${84-v*31}%)`:`hsl(144 20% ${90-v*25}%)`)).join('');
     function check(x,y,opacity=1) {return path(`M${x-5},${y} l4,4 l8,-10`,C.match,2.2,`opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"`);}
     function state(t) {
-      const fi=Math.min(2,Math.floor(t/PER)),local=Math.min(PER,t-fi*PER),f=D.fragments[fi];
+      const fi=Math.min(2,Math.floor(t/PER)),elapsed=Math.min(PER,t-fi*PER),f=D.fragments[fi];
+      // Stretch only the two window-rejection intervals; MinHash slides at its original pace.
+      const local=elapsed<2?elapsed:elapsed<4.6?2+(elapsed-2)*1.4/2.6:
+        elapsed<9.6?elapsed-1.2:elapsed<10.8?8.4+(elapsed-9.6)*.65/1.2:elapsed-1.75;
       const phase=local<1.8?'seeds':local<3.6?'narrow':local<8.4?'slide':local<9.2?'settle':'mapped';
       const ci=local<6?0:1;
       const scan=clamp((local-(ci===0?3.6:6))/2.4);
@@ -119,7 +122,7 @@
         f.neighborhoods.forEach((p,i)=>{
           const x=sx(p),fall=drop*(12+(i%3)*7);
           out+=rect(x-10,294+fall,20,30,'#e8eee8',3,`stroke="${C.ghost}" stroke-width="1"`);
-          if(drop>0) out+=path(`M${x-3},${306+fall} l6,6 m0,-6 l-6,6`,'#879d8e',1.1);
+          if(drop>0) out+=path(`M${x-4.5},${304.5+fall} l9,9 m0,-9 l-9,9`,'#879d8e',1.5);
         });
         out+='</g>';
       }
@@ -131,7 +134,7 @@
           out+=`<g opacity="${fade*smooth((local-1.8)/.5)}">`;
           out+=rect(center-12,294,24,30,active?'#f7eedc':'#fff',3,`stroke="${col}" stroke-width="${active?2:1.4}"`);
           out+=line(center-7,302,center+7,302,col,1)+line(center-7,308,center+7,308,col,1)+line(center-7,314,center+7,314,col,1);
-          if(resolved&&!winner) out+=path(`M${center-6},298 l12,18 m0,-18 l-12,18`,C.ghost,1.7);
+          if(resolved&&!winner) out+=path(`M${center-8},297 l16,20 m0,-20 l-16,20`,C.ghost,2);
           out+='</g>';
         });
       }
@@ -179,7 +182,7 @@
       return out;
     }
     function render(force=false) {
-      const frame=Math.floor(time*30);
+      const frame=time>=TOTAL?'complete':Math.floor(time*30);
       if(!force&&frame===lastFrame)return;lastFrame=frame;
       const s=state(time);
       const layers=candidates(s);
