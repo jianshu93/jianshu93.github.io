@@ -90,8 +90,12 @@
       const originalPause = timer.pauseCallback;
       timer.playCallback = () => {
         originalPlay();
+        completedAt = null;
         play.setAttribute("aria-label", "Pause animation");
         document.documentElement.dataset.playback = "playing";
+        if (window.parent !== window) {
+          window.parent.postMessage({ type: "hnsw-start" }, window.location.origin);
+        }
       };
       timer.pauseCallback = () => {
         originalPause();
@@ -125,7 +129,13 @@
       setInterval(() => {
         if (!timer || !parentVisible || document.hidden || timer.isPlaying || suspended) return;
         if (timer.currentT < timer.duration) return;
-        if (completedAt === null) completedAt = performance.now();
+        if (completedAt === null) {
+          completedAt = performance.now();
+          document.documentElement.dataset.playback = "complete";
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: "hnsw-complete" }, window.location.origin);
+          }
+        }
         if (performance.now() - completedAt > 1600) {
           frameIndex = (frameIndex + 1) % data.frames.length;
           renderFrame();

@@ -230,10 +230,12 @@
     let carouselInView = false;
     let rotationTimer;
     const animationVisibility = new Map(animationFrames.map(frame => [frame, false]));
+    const completedAnimations = new Set();
     const sendVisibility = () => {
       for (const frame of animationFrames) {
         const bounds = frame.getBoundingClientRect();
         const visible = !document.hidden && !frame.closest("[hidden]") && bounds.height > 0 && bounds.bottom > 76 && bounds.top < innerHeight;
+        if (visible && !animationVisibility.get(frame)) completedAnimations.delete(frame);
         frame.contentWindow?.postMessage({
           type: frame.dataset.animationMessage,
           visible,
@@ -245,12 +247,20 @@
     const scheduleRotation = () => {
       clearTimeout(rotationTimer);
       if (!rotationPaused && carouselInView && !document.hidden) {
-        const duration = Number(slides[slideIndex].dataset.duration) || 8000;
+        const slide = slides[slideIndex];
+        const frame = slide.querySelector("iframe");
+        if (slide.hasAttribute("data-wait-for-animation") && !completedAnimations.has(frame)) return;
+        const duration = Number(slide.dataset.duration) || 8000;
         rotationTimer = setTimeout(() => showSlide(slideIndex + 1), duration);
       }
     };
     const showSlide = next => {
       slideIndex = (next + slides.length) % slides.length;
+      const selectedFrame = slides[slideIndex].querySelector("iframe");
+      if (selectedFrame) {
+        completedAnimations.delete(selectedFrame);
+        animationVisibility.set(selectedFrame, false);
+      }
       slides.forEach((slide, index) => { slide.hidden = index !== slideIndex; });
       slideButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === slideIndex)));
       sendVisibility();
@@ -261,6 +271,19 @@
       rotationButton.setAttribute("aria-label", rotationPaused ? "Start automatic slide rotation" : "Pause automatic slide rotation");
     };
     slideButtons.forEach(button => button.addEventListener("click", () => showSlide(Number(button.dataset.slideTo))));
+    window.addEventListener("message", event => {
+      const frame = animationFrames.find(candidate =>
+        event.source === candidate.contentWindow &&
+        event.origin === new URL(candidate.src).origin &&
+        candidate.dataset.animationComplete &&
+        (event.data?.type === candidate.dataset.animationComplete ||
+          event.data?.type === candidate.dataset.animationStart)
+      );
+      if (!frame || frame.closest(".research-slide") !== slides[slideIndex]) return;
+      if (event.data.type === frame.dataset.animationComplete) completedAnimations.add(frame);
+      else completedAnimations.delete(frame);
+      scheduleRotation();
+    });
     controls.querySelectorAll("[data-slide-step]").forEach(button => button.addEventListener("click", () => showSlide(slideIndex + Number(button.dataset.slideStep))));
     rotationButton.addEventListener("click", () => {
       rotationPaused = !rotationPaused;
