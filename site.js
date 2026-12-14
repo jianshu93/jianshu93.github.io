@@ -218,8 +218,8 @@
   }, { rootMargin: "-15% 0px -65% 0px", threshold: 0 });
   document.querySelectorAll("main > section").forEach(section => observer.observe(section));
   const carousel = document.querySelector(".research-carousel");
-  const hnswFrame = document.querySelector(".hnsw-demo iframe");
-  if (carousel && hnswFrame) {
+  if (carousel) {
+    const animationFrames = [...carousel.querySelectorAll("iframe[data-animation-message]")];
     const slides = [...carousel.querySelectorAll(".research-slide")];
     const controls = carousel.querySelector(".research-controls");
     const slideButtons = [...controls.querySelectorAll("[data-slide-to]")];
@@ -229,21 +229,24 @@
     let rotationPaused = reducedMotion.matches;
     let carouselInView = false;
     let rotationTimer;
-    let animationVisible = false;
+    const animationVisibility = new Map(animationFrames.map(frame => [frame, false]));
     const sendVisibility = () => {
-      const bounds = hnswFrame.getBoundingClientRect();
-      const visible = !document.hidden && !hnswFrame.closest("[hidden]") && bounds.height > 0 && bounds.bottom > 76 && bounds.top < innerHeight;
-      hnswFrame.contentWindow?.postMessage({
-        type: "hnsw-visibility",
-        visible,
-        autoplay: visible && !animationVisible
-      }, new URL(hnswFrame.src).origin);
-      animationVisible = visible;
+      for (const frame of animationFrames) {
+        const bounds = frame.getBoundingClientRect();
+        const visible = !document.hidden && !frame.closest("[hidden]") && bounds.height > 0 && bounds.bottom > 76 && bounds.top < innerHeight;
+        frame.contentWindow?.postMessage({
+          type: frame.dataset.animationMessage,
+          visible,
+          autoplay: visible && !animationVisibility.get(frame)
+        }, new URL(frame.src).origin);
+        animationVisibility.set(frame, visible);
+      }
     };
     const scheduleRotation = () => {
       clearTimeout(rotationTimer);
       if (!rotationPaused && carouselInView && !document.hidden) {
-        rotationTimer = setTimeout(() => showSlide(slideIndex + 1), 8000);
+        const duration = Number(slides[slideIndex].dataset.duration) || 8000;
+        rotationTimer = setTimeout(() => showSlide(slideIndex + 1), duration);
       }
     };
     const showSlide = next => {
@@ -275,7 +278,10 @@
       scheduleRotation();
     }, { threshold: 0 });
     frameObserver.observe(carousel);
-    hnswFrame.addEventListener("load", sendVisibility);
+    animationFrames.forEach(frame => frame.addEventListener("load", () => {
+      animationVisibility.set(frame, false);
+      sendVisibility();
+    }));
     document.addEventListener("visibilitychange", () => {
       sendVisibility();
       scheduleRotation();
