@@ -76,9 +76,11 @@ section { scroll-margin-top: 103px; }
 .about-section h2 { font-size: 39px; margin-bottom: 22px; }
 .research-carousel { margin: 0 0 28px; }
 .research-slide { margin: 0; }
-.research-slide[hidden], .research-controls[hidden] { display: none; }
+.research-slide[hidden], .research-controls[hidden], .research-media[hidden] { display: none; }
 .research-media { display: block; width: 67.5%; height: auto; aspect-ratio: 5 / 3; margin-inline: auto; border: 0; }
-.research-art { width: 34.65%; aspect-ratio: auto; }
+.dartunifrac-stage { display: grid; place-items: center; width: 75%; aspect-ratio: 3 / 2; margin-inline: auto; }
+.dartunifrac-stage iframe { width: 100%; aspect-ratio: 3 / 2; background: #080f19; }
+.research-art { width: 46.2%; aspect-ratio: auto; }
 .research-art img { display: block; width: 100%; height: auto; }
 .hnsw-demo iframe { width: 50%; aspect-ratio: 31 / 24; background: #000; }
 .turboani-demo iframe { width: 75%; aspect-ratio: 100 / 61; background: #fff; }
@@ -228,6 +230,7 @@ dialog::backdrop { background: rgba(18,30,24,.35); }
   .navigation-links .nav-cv { padding-left: 0; border: 0; }
 }
 @media (max-width: 590px) {
+  .dartunifrac-stage { width: 100%; }
   section { scroll-margin-top: 88px; }
   .site-header { height: 63px; }
   .page-layout { padding: 32px 23px 0; }

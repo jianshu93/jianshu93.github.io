@@ -8,8 +8,8 @@ VIEW THE WEBSITE
 Open index.html in a web browser. No server, framework, or account is needed
 to view this package. Publication search, filters, and citations run locally.
 Copying a citation may require localhost or HTTPS; downloading a .bib works
-without clipboard permissions. The HNSW animation loads from the published
-homepage so it can also play when index.html is opened as a local file.
+without clipboard permissions. To preview the carousel with all animations,
+run python3 -m http.server and open http://localhost:8000/ in a browser.
 
 GITHUB PAGES
 Repository: https://github.com/jianshu93/jianshu93.github.io
@@ -27,15 +27,16 @@ FUTURE CHANGES
 - Biography, education, profile text, software, and contact: index.html.
 - Colors, fonts, and responsive layout: styles.css.
 - Portrait: replace site-assets/profile-lab.jpg.
-- Featured research: DartUniFrac artwork first, then the GSearch HNSW animation.
-  The slides rotate every eight seconds; the controls also allow manual selection
-  and pausing rotation. HNSW plays automatically when its slide becomes visible.
+- Featured research starts with the DartUniFrac cover for two seconds, then
+  plays the 15-second animation before advancing to TurboANI and GSearch HNSW.
+  The carousel and the standalone link both use site-assets/dartunifrac.html.
+  The ?embed view takes playback cues from site.js and hides the full controls.
   HNSW uses 50% of the content width and a 620 x 480 viewport, removing the
   empty right margin while retaining all graph layers, text, and controls.
   The artwork is the unmodified original JPEG, including its embedded color
   profile: site-assets/DartUniFrac_cover_image_small_new_nojournal.jpg.
-  Preserve the original file without resizing or recompressing it. Slide links and
-  captions are in index.html; the rotation interval is in site.js.
+  Preserve the original file without resizing or recompressing it. Edit links,
+  captions and slide timing in index.html. The rotation logic is in site.js.
 - Downloadable CV: replace site-assets/Jianshu_Zhao_CV.pdf.
 - Bibliography: edit site-assets/publications.bib.
 

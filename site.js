@@ -239,8 +239,9 @@
         frame.contentWindow?.postMessage({
           type: frame.dataset.animationMessage,
           visible,
+          paused: rotationPaused,
           autoplay: visible && !animationVisibility.get(frame)
-        }, new URL(frame.src).origin);
+        }, location.protocol === "file:" ? "*" : new URL(frame.src).origin);
         animationVisibility.set(frame, visible);
       }
     };
@@ -249,6 +250,16 @@
       if (!rotationPaused && carouselInView && !document.hidden) {
         const slide = slides[slideIndex];
         const frame = slide.querySelector("iframe");
+        const cover = slide.querySelector(".research-art");
+        if (cover && !cover.hidden) {
+          if (!cover.querySelector("img").complete) return;
+          rotationTimer = setTimeout(() => {
+            cover.hidden = true;
+            frame.hidden = false;
+            sendVisibility();
+          }, Number(slide.dataset.coverDuration));
+          return;
+        }
         if (slide.hasAttribute("data-wait-for-animation") && !completedAnimations.has(frame)) return;
         const duration = Number(slide.dataset.duration) || 8000;
         rotationTimer = setTimeout(() => showSlide(slideIndex + 1), duration);
@@ -257,6 +268,11 @@
     const showSlide = next => {
       slideIndex = (next + slides.length) % slides.length;
       const selectedFrame = slides[slideIndex].querySelector("iframe");
+      const cover = slides[slideIndex].querySelector(".research-art");
+      if (cover) {
+        cover.hidden = false;
+        selectedFrame.hidden = true;
+      }
       if (selectedFrame) {
         completedAnimations.delete(selectedFrame);
         animationVisibility.set(selectedFrame, false);
@@ -269,6 +285,7 @@
     const updateRotationButton = () => {
       rotationButton.textContent = rotationPaused ? "Play" : "Pause";
       rotationButton.setAttribute("aria-label", rotationPaused ? "Start automatic slide rotation" : "Pause automatic slide rotation");
+      sendVisibility();
     };
     slideButtons.forEach(button => button.addEventListener("click", () => showSlide(Number(button.dataset.slideTo))));
     window.addEventListener("message", event => {
@@ -279,7 +296,7 @@
         (event.data?.type === candidate.dataset.animationComplete ||
           event.data?.type === candidate.dataset.animationStart)
       );
-      if (!frame || frame.closest(".research-slide") !== slides[slideIndex]) return;
+      if (!frame || frame.hidden || frame.closest(".research-slide") !== slides[slideIndex]) return;
       if (event.data.type === frame.dataset.animationComplete) completedAnimations.add(frame);
       else completedAnimations.delete(frame);
       scheduleRotation();
@@ -295,12 +312,22 @@
       updateRotationButton();
       scheduleRotation();
     });
+    // Watch the media itself so scrolling back past the controls restarts playback.
     const frameObserver = new IntersectionObserver(entries => {
-      carouselInView = entries[0].isIntersecting;
+      const current = entries.find(entry => entry.target.closest(".research-slide") === slides[slideIndex]);
+      if (!current) return;
+      carouselInView = current.isIntersecting;
       sendVisibility();
       scheduleRotation();
-    }, { threshold: 0 });
-    frameObserver.observe(carousel);
+    }, { rootMargin: "-76px 0px 0px", threshold: 0 });
+    slides.forEach(slide => frameObserver.observe(slide.querySelector(".dartunifrac-stage, iframe")));
+    carousel.querySelectorAll(".research-art img").forEach(image => {
+      const coverReady = () => {
+        if (!image.closest("[hidden]")) scheduleRotation();
+      };
+      image.addEventListener("load", coverReady);
+      image.addEventListener("error", coverReady);
+    });
     animationFrames.forEach(frame => frame.addEventListener("load", () => {
       animationVisibility.set(frame, false);
       sendVisibility();
