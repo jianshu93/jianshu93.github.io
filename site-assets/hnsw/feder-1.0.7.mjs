@@ -15960,6 +15960,22 @@ function renderNodes(nodes, level) {
     shadowColor: fineNodeFill,
     shadowBlur: nodeShadowBlur * canvasScale
   });
+  const { entryNodeStroke, entryNodeStrokeWidth = 1.3 } = this.viewParams;
+  if (entryNodeStroke) {
+    const entryIds = new Set(this.entryNodesLevels[level].map((node) => String(node.id)));
+    drawEllipses({
+      ctx: this.ctx,
+      ellipses: nodes.filter((node) => entryIds.has(String(node.id))).map((node) => {
+        const r = node.r + (entryNodeStrokeWidth + 0.5) * canvasScale;
+        return [...node.searchViewPosLevels[level], r * nodeEllipseRatio, r];
+      }),
+      hasStroke: true,
+      strokeStyle: entryNodeStroke,
+      lineWidth: entryNodeStrokeWidth * canvasScale,
+      shadowColor: entryNodeStroke,
+      shadowBlur: nodeShadowBlur * canvasScale * 0.4
+    });
+  }
 }
 
 // federjs/FederView/hnswView/renderLayer.ts
