@@ -9,7 +9,30 @@
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #080f19; }
     body { color: #fff; font-family: Helvetica, Arial, sans-serif; }
-    #stage { position: fixed; width: 620px; height: 480px; transform-origin: top left; }
+    #stage { position: fixed; width: 1000px; height: 610px; transform-origin: top left; }
+    #sidebar { position:absolute;left:24px;top:24px;width:260px;height:562px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;padding-right:8px;scrollbar-width:thin;scrollbar-color:#37516c transparent; }
+    #sidebar h1 { margin:0;color:#f1f7ff;font-size:29px;line-height:1.15;letter-spacing:-.6px; }
+    #sidebar .subtitle { margin:5px 0 0;color:#a5b9d2;font-size:16px;line-height:1.3; }
+    #sidebar p { margin:0; }
+    #sidebar .search-description { color:#b7c8db;font-size:16px;line-height:1.4; }
+    #search-summary { color:#a5b9d2;font-size:14px;line-height:1.5; }
+    #playback-controls { width:100%;min-height:31px; }
+    #sidebar #feder-timer { position:static!important;display:block;width:100%;height:auto; }
+    #sidebar details { color:#a5b9d2;font-size:14px;line-height:1.45; }
+    #sidebar summary { cursor:pointer; }
+    #search-details-content > div { position:static!important;width:100%!important;max-height:none!important;overflow:visible!important;border:0!important;background:transparent!important;padding:8px 0 0!important;font-size:13px!important; }
+    .legend h2 { margin:0 0 7px;font-size:14px;line-height:1.2;letter-spacing:1.4px;text-transform:uppercase;color:#a5b9d2; }
+    .legend ul { display:grid;gap:7px;margin:0;padding:0;list-style:none; }
+    .legend li { display:flex;align-items:center;gap:11px;color:#e3edf8;font-size:16px;line-height:1.25; }
+    .node-key { width:10px;height:10px;border-radius:50%;flex:none;margin-inline:7px;box-shadow:0 0 9px currentColor;background:currentColor; }
+    .mint { color:#53e7cf; }.amber { color:#ffb168; }.violet { color:#b3a3ff; }
+    .edge-key { display:block;width:25px;height:3px;flex:none;border-radius:2px; }
+    .edge-comparison { background:linear-gradient(90deg,#37516c,#53e7cf);opacity:.65; }
+    .edge-path { background:linear-gradient(90deg,#b3a3ff,#ffb168);box-shadow:0 0 7px #ffb16888; }
+    #sidebar .glow-note { margin-top:8px;color:#a5b9d2;font-size:13px;line-height:1.4; }
+    .figure-link { color:#a5b9d2;font-size:13px;line-height:1.4;text-underline-offset:3px; }
+    #graph-pane { position:absolute;left:308px;top:22px;width:670px;height:566px;overflow:hidden;border-left:1px solid #37516c66; }
+    #graph-pane > div { position:absolute!important;left:-259.5px;top:-79.5px;transform:scale(1.45);transform-origin:top left; }
     #loading { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; color: #c7d4df; font-size: 13px; }
     #loading[hidden] { display: none; }
     #loading a { display: block; color: #d7eaff; margin-top: 12px; }
@@ -20,7 +43,33 @@
 </head>
 <body>
   <div id="loading" role="status">Loading HNSW search</div>
-  <div id="stage" aria-label="Animated HNSW graph search"></div>
+  <div id="stage" aria-label="Animated HNSW graph search">
+    <aside id="sidebar" aria-label="GSearch explanation, controls, and legend">
+      <header><h1>GSearch</h1><p class="subtitle">Genome sketch search</p></header>
+      <p class="search-description">Compare neighbors to the query,<br>move closer, then descend.</p>
+      <p id="search-summary"></p>
+      <div id="playback-controls" role="group" aria-label="Animation playback controls"></div>
+      <details><summary>Search details</summary><div id="search-details-content"></div></details>
+      <section class="legend" aria-labelledby="node-legend-title">
+        <h2 id="node-legend-title">Nodes</h2>
+        <ul>
+          <li><span class="node-key mint" aria-hidden="true"></span>Compared neighbors</li>
+          <li><span class="node-key amber" aria-hidden="true"></span>Expanded candidates</li>
+          <li><span class="node-key violet" aria-hidden="true"></span>Closest neighbors found</li>
+        </ul>
+      </section>
+      <section class="legend" aria-labelledby="edge-legend-title">
+        <h2 id="edge-legend-title">Edges</h2>
+        <ul>
+          <li><span class="edge-key edge-comparison" aria-hidden="true"></span>Neighbor comparisons</li>
+          <li><span class="edge-key edge-path" aria-hidden="true"></span>Search path / layer descent</li>
+        </ul>
+        <p class="glow-note">Brighter glow marks an active search step. Faint dots indicate the layer planes.</p>
+      </section>
+      <a class="figure-link" href="https://academic.oup.com/view-large/figure/480626725/gkae609fig1.jpg" target="_blank" rel="noopener">Search illustrated in Figure 1C–E ↗</a>
+    </aside>
+    <div id="graph-pane" aria-label="Hierarchical graph traversal"></div>
+  </div>
   <script type="module">
     // Adapted from the supplied hnsw_search.html using its original Feder renderer.
     import { FederView } from "./hnsw/feder-1.0.7.mjs?v=glow";
@@ -36,10 +85,10 @@
     let suspended = false;
 
     const resize = () => {
-      const scale = Math.min(innerWidth / 620, innerHeight / 480);
+      const scale = Math.min(innerWidth / 1000, innerHeight / 610);
       stage.style.transform = "scale(" + scale + ")";
-      stage.style.left = ((innerWidth - 620 * scale) / 2) + "px";
-      stage.style.top = ((innerHeight - 480 * scale) / 2) + "px";
+      stage.style.left = ((innerWidth - 1000 * scale) / 2) + "px";
+      stage.style.top = ((innerHeight - 610 * scale) / 2) + "px";
     };
     const syncVisibility = () => {
       if (!timer) return;
@@ -81,6 +130,7 @@
         candidateNodeOpacity: 0.95,
         fineNodeFill: "#b3a3ff",
         targetNodeFill: "#f1f7ff",
+        targetNodeOpacity: 0,
         nodeShadowBlur: 7,
         layerDotFill: "#a5b9d2",
         layerDotOpacity: 0.25,
@@ -88,10 +138,10 @@
         layerGradientStopColors: [[0.1, "#b3a3ff30"], [0.9, "#080f1900"]],
         normalGradientStopColors: [[0, "#37516c4d"], [1, "#53e7cf66"]],
         importantGradientStopColors: [[0, "#b3a3ff55"], [1, "#ffb168ff"]],
-        targetGradientStopColors: [[0, "#53e7cf00"], [1, "#53e7cfcc"]],
+        targetGradientStopColors: [[0, "#53e7cf00"], [1, "#53e7cf00"]],
         normalLinkShadowColor: "#53e7cf",
         importantLinkShadowColor: "#ffb168",
-        targetLinkShadowColor: "#53e7cf",
+        targetLinkShadowColor: "#53e7cf00",
         linkShadowBlur: 6,
         clickedNodeStroke: "#b3a3ff",
         tipLineColor: "#ffb168",
@@ -100,11 +150,18 @@
       for (const panel of [renderer.view.staticPanel, renderer.view.clickedPanel]) {
         panel.container.style("background-color", "rgba(8, 15, 25, 0.6)");
       }
-      stage.replaceChildren(renderer.node);
+      document.getElementById("graph-pane").replaceChildren(renderer.node);
+      document.getElementById("search-details-content").replaceChildren(renderer.view.staticPanel.container.node());
+      const vis = frame.visData;
+      const compared = new Set(vis.searchNodesLevels.flat().map(node => node.id)).size;
+      document.getElementById("search-summary").textContent =
+        `${vis.ntotal.toLocaleString()} indexed vectors · ${vis.searchNodesLevels.length} layers · ${compared} compared`;
       timer = renderer.view.timer;
       completedAt = null;
       suspended = false;
-      const controls = stage.querySelector("#feder-timer");
+      const controls = renderer.node.querySelector("#feder-timer");
+      controls.setAttribute("viewBox", "0 0 300 36");
+      document.getElementById("playback-controls").replaceChildren(controls);
       const play = controls.children[0];
       const restart = controls.children[2];
       for (const control of [play, restart]) {
