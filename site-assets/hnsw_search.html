@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080f19">
   <title>Graph-based genome sketch vector similarity search</title>
   <style>
     * { box-sizing: border-box; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #080f19; }
     body { color: #fff; font-family: Helvetica, Arial, sans-serif; }
     #stage { position: fixed; width: 620px; height: 480px; transform-origin: top left; }
     #loading { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; color: #c7d4df; font-size: 13px; }
@@ -14,6 +15,7 @@
     #loading a { display: block; color: #d7eaff; margin-top: 12px; }
     #feder-timer [role="button"] { cursor: pointer; }
     #feder-timer [role="button"]:focus-visible { outline: 2px solid #fffc85; outline-offset: 3px; }
+    #stage .panel-item-title { background: transparent; }
   </style>
 </head>
 <body>
@@ -21,7 +23,7 @@
   <div id="stage" aria-label="Animated HNSW graph search"></div>
   <script type="module">
     // Adapted from the supplied hnsw_search.html using its original Feder renderer.
-    import { FederView } from "./hnsw/feder-1.0.7.mjs";
+    import { FederView } from "./hnsw/feder-1.0.7.mjs?v=navy";
 
     const stage = document.querySelector("#stage");
     const loading = document.querySelector("#loading");
@@ -72,8 +74,12 @@
         width: 620,
         height: 480,
         canvasScale: 2,
+        backgroundColor: "#080f19",
         staticPanelWidth: 190
       });
+      for (const panel of [renderer.view.staticPanel, renderer.view.clickedPanel]) {
+        panel.container.style("background-color", "rgba(8, 15, 25, 0.6)");
+      }
       stage.replaceChildren(renderer.node);
       timer = renderer.view.timer;
       completedAt = null;

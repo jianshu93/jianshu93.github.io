@@ -15892,7 +15892,7 @@ var TimerController = class {
 
 // federjs/FederView/clearCanvas.ts
 function clearCanvas() {
-  const { width, height, canvasScale } = this.viewParams;
+  const { width, height, canvasScale, backgroundColor = "#000000" } = this.viewParams;
   drawRect({
     ctx: this.ctx,
     x: 0,
@@ -15900,7 +15900,7 @@ function clearCanvas() {
     width: width * canvasScale,
     height: height * canvasScale,
     hasFill: true,
-    fillStyle: "#000000"
+    fillStyle: backgroundColor
   });
 }
 
