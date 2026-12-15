@@ -83,7 +83,7 @@ section { scroll-margin-top: 103px; }
 .research-art { width: 46.2%; aspect-ratio: auto; }
 .research-art img { display: block; width: 100%; height: auto; }
 .hnsw-demo iframe { width: 50%; aspect-ratio: 31 / 24; background: #000; }
-.turboani-demo iframe { width: 75%; aspect-ratio: 100 / 61; background: #fff; }
+.turboani-demo iframe { width: 75%; aspect-ratio: 100 / 61; background: #080f19; }
 .research-slide figcaption { margin-top: 9px; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
 .research-standalone { display: block; margin-top: 3px; }
 .research-controls { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; }

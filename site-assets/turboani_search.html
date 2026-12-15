@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080f19">
   <meta name="description" content="A continuous TurboANI animation: three distant query loci zoom into fragment views, followed by candidate reference windows and sliding MinHash mapping.">
   <title>TurboANI · Genome fragment mapping</title>
   <style>
     * { box-sizing:border-box; }
-    html,body { margin:0; min-height:100%; background:#fff; }
-    body { display:grid; place-items:center; min-height:100vh; color:#173c34; font-family:Helvetica,Arial,sans-serif; }
+    html,body { margin:0; min-height:100%; background:#080f19; color-scheme:dark; }
+    body { display:grid; place-items:center; min-height:100vh; color:#f1f7ff; font-family:Helvetica,Arial,sans-serif; }
     #scene { display:block; width:100%; max-width:1100px; height:auto; margin:auto; overflow:visible; }
     svg text { font-family:Helvetica,Arial,sans-serif; }
     @media (max-width:680px) {
@@ -33,7 +34,15 @@
   (() => {
     const D=JSON.parse(document.getElementById('traceData').textContent);
     const drawing=document.getElementById('drawing');
-    const C={ink:'#173b33',muted:'#5c7468',line:'#ccd9d0',query:'#167d8b',candidate:'#b78331',match:'#1f6742',ghost:'#9eafa3'};
+    // Share the navy, mint, amber and violet palette with the DartUniFrac film.
+    const C={ink:'#f1f7ff',muted:'#a5b9d2',line:'#37516c',query:'#53e7cf',candidate:'#ffb168',match:'#b3a3ff',ghost:'#536980'};
+    const backdrop=`<defs>
+      <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080e18"/><stop offset=".66" stop-color="#09121f"/><stop offset="1" stop-color="#080f19"/></linearGradient>
+      <radialGradient id="blueAtmosphere" cx=".71" cy=".45" r=".6"><stop stop-color="#112543" stop-opacity=".52"/><stop offset="1" stop-color="#112543" stop-opacity="0"/></radialGradient>
+      <radialGradient id="mintHalo"><stop stop-color="#53e7cf" stop-opacity=".65"/><stop offset="1" stop-color="#53e7cf" stop-opacity="0"/></radialGradient>
+      <radialGradient id="amberHalo"><stop stop-color="#ffb168" stop-opacity=".65"/><stop offset="1" stop-color="#ffb168" stop-opacity="0"/></radialGradient>
+      <radialGradient id="violetHalo"><stop stop-color="#b3a3ff" stop-opacity=".65"/><stop offset="1" stop-color="#b3a3ff" stop-opacity="0"/></radialGradient>
+    </defs><rect width="1000" height="610" fill="url(#night)"/><rect width="1000" height="610" fill="url(#blueAtmosphere)"/>`;
     const LEFT=58,RIGHT=942,WIDTH=RIGHT-LEFT,PER=13.25,TOTAL=PER*3;
     let time=matchMedia('(prefers-reduced-motion: reduce)').matches?TOTAL:0;
     let previous=null,parentVisible=true,lastFrame=-1;
@@ -46,11 +55,25 @@
     const qGenomeX=p=>LEFT+p/D.query.contigLength*WIDTH;
     const qx=(p,f)=>LEFT+(p-f.queryStart)/f.length*WIDTH;
     const label=(x,y,t,size=14,color=C.muted,anchor='start',weight=400,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" text-anchor="${anchor}" font-weight="${weight}" ${extra}>${t}</text>`;
-    const rect=(x,y,w,h,fill,rx=0,extra='')=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${h}" fill="${fill}" rx="${rx}" ${extra}/>`;
-    const line=(x,y,xx,yy,color=C.line,width=1,extra='')=>`<line x1="${x}" y1="${y}" x2="${xx}" y2="${yy}" stroke="${color}" stroke-width="${width}" ${extra}/>`;
-    const path=(d,color,width=1,extra='')=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${extra}/>`;
-    const gc=(values,x,y,w,h,query=false)=>values.map((v,i)=>rect(x+i*w/values.length,y,w/values.length+.25,h,query?`hsl(187 42% ${84-v*31}%)`:`hsl(144 20% ${90-v*25}%)`)).join('');
-    function check(x,y,opacity=1) {return path(`M${x-5},${y} l4,4 l8,-10`,C.match,2.2,`opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"`);}
+    const accents=[C.query,C.candidate,C.match];
+    const halo=(x,y,r,id,opacity=.35)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" opacity="${opacity}"/>`;
+    const rect=(x,y,w,h,fill,rx=0,extra='')=>{
+      const color=accents.find(c=>fill===c||extra.includes(`stroke="${c}"`));
+      const glow=color?`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${h}" fill="none" rx="${rx}" stroke="${color}" stroke-width="7" opacity=".07"/><rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${h}" fill="none" rx="${rx}" stroke="${color}" stroke-width="4" opacity=".12"/>`:'';
+      return glow+`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${h}" fill="${fill}" rx="${rx}" ${extra}/>`;
+    };
+    const line=(x,y,xx,yy,color=C.line,width=1,extra='')=>{
+      const shape=`x1="${x}" y1="${y}" x2="${xx}" y2="${yy}" stroke="${color}" stroke-linecap="round"`;
+      const glow=accents.includes(color)?`<line ${shape} stroke-width="${width+4}" opacity=".08"/><line ${shape} stroke-width="${width+1.8}" opacity=".2"/>`:'';
+      return glow+`<line ${shape} stroke-width="${width}" ${extra}/>`;
+    };
+    const path=(d,color,width=1,extra='')=>{
+      const shape=`d="${d}" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round"`;
+      const glow=accents.includes(color)?`<path ${shape} stroke-width="${width+4}" opacity=".08"/><path ${shape} stroke-width="${width+1.8}" opacity=".2"/>`:'';
+      return glow+`<path ${shape} stroke-width="${width}" ${extra}/>`;
+    };
+    const gc=(values,x,y,w,h,query=false)=>values.map((v,i)=>rect(x+i*w/values.length,y,w/values.length+.25,h,query?`hsl(170 56% ${24+v*22}%)`:`hsl(28 56% ${19+v*22}%)`)).join('');
+    function check(x,y,opacity=1) {return path(`M${x-5},${y} l4,4 l8,-10`,C.match,2.2,`opacity="${opacity}"`);}
     function state(t) {
       const fi=Math.min(2,Math.floor(t/PER)),elapsed=Math.min(PER,t-fi*PER),f=D.fragments[fi];
       // Stretch only the two window-rejection intervals; MinHash slides at its original pace.
@@ -76,16 +99,16 @@
       const color=phase==='mapped'?C.match:C.query;
       D.fragments.forEach((ff,i)=>{
         const x=qGenomeX(ff.queryStart+ff.length/2),done=i<fi||(i===fi&&phase==='mapped');
-        const col=done?C.match:i===fi?C.query:'#81a7a7';
+        const col=done?C.match:i===fi?C.query:'#7292b3';
         out+=rect(x-3,97,6,15,col,2);
         out+=label(x,128,String(i+1),12,col,'middle',i===fi?600:400);
-        if(i===fi)out+=`<circle cx="${x}" cy="104.5" r="${8+6*(1-zoom)}" fill="none" stroke="${col}" stroke-width="1.5" opacity="${.45+.35*(1-zoom)}"/>`;
+        if(i===fi)out+=halo(x,104.5,26,done?'violetHalo':'mintHalo',.42)+`<circle cx="${x}" cy="104.5" r="${8+6*(1-zoom)}" fill="none" stroke="${col}" stroke-width="1.5" opacity="${.45+.35*(1-zoom)}"/>`;
       });
       out+=label(LEFT,128,D.query.contig,12,C.muted);
       out+=label(RIGHT,128,fmt(D.query.contigLength)+' bp',12,C.muted,'end');
       const x=mix(focus-3,LEFT,zoom),y=mix(98,155,zoom),w=mix(6,WIDTH,zoom),h=mix(13,29,zoom);
-      out+=line(focus-3,113,x,y-5,'#bad1cb',1.1,'stroke-dasharray="3 4"');
-      out+=line(focus+3,113,x+w,y-5,'#bad1cb',1.1,'stroke-dasharray="3 4"');
+      out+=line(focus-3,113,x,y-5,'#53738e',1.1,'stroke-dasharray="3 4"');
+      out+=line(focus+3,113,x+w,y-5,'#53738e',1.1,'stroke-dasharray="3 4"');
       if(fi>0&&local<.35)out+=`<g opacity="${1-smooth(local/.35)}">${gc(D.fragments[fi-1].queryGC,LEFT,155,WIDTH,29,true)}</g>`;
       out+=gc(f.queryGC,x,y,w,h,true);
       out+=rect(x,y-4,w,h+8,'none',3,`stroke="${color}" stroke-width="2"`);
@@ -108,8 +131,8 @@
         out+=`<g opacity="${opacity}">`;
         for(let i=0;i<n;i++) {
           const [q,r]=f.seedHits[i],end=sx(r),start=qx(f.queryStart+q,f);
-          out+=path(`M${start},222 Q${(start+end)/2},258 ${end},300`,'#a2c4c0',.8,'opacity=".6"');
-          out+=line(end,298,end,320,'#89afa2',1);
+          out+=path(`M${start},222 Q${(start+end)/2},258 ${end},300`,'#77bdb5',.8,'opacity=".6"');
+          out+=line(end,298,end,320,'#74b9a7',1);
         }
         out+='</g>';
       }
@@ -121,8 +144,8 @@
         out+=`<g opacity="${appear*(1-drop)}">`;
         f.neighborhoods.forEach((p,i)=>{
           const x=sx(p),fall=drop*(12+(i%3)*7);
-          out+=rect(x-10,294+fall,20,30,'#e8eee8',3,`stroke="${C.ghost}" stroke-width="1"`);
-          if(drop>0) out+=path(`M${x-4.5},${304.5+fall} l9,9 m0,-9 l-9,9`,'#879d8e',1.5);
+          out+=rect(x-10,294+fall,20,30,'#13253a',3,`stroke="${C.ghost}" stroke-width="1"`);
+          if(drop>0) out+=path(`M${x-4.5},${304.5+fall} l9,9 m0,-9 l-9,9`,C.candidate,1.5);
         });
         out+='</g>';
       }
@@ -132,9 +155,10 @@
           const resolved=local>=8.4,fade=resolved&&!winner?1-smooth((local-8.4)/.65):1;
           const active=(phase==='slide'&&s.ci===i)||(local>=8.4&&winner),col=local>=9.2&&winner?C.match:C.candidate;
           out+=`<g opacity="${fade*smooth((local-1.8)/.5)}">`;
-          out+=rect(center-12,294,24,30,active?'#f7eedc':'#fff',3,`stroke="${col}" stroke-width="${active?2:1.4}"`);
+          out+=halo(center,309,30,local>=9.2&&winner?'violetHalo':'amberHalo',active?.38:.18);
+          out+=rect(center-12,294,24,30,active?'#ffb16814':'#102033',3,`stroke="${col}" stroke-width="${active?2:1.4}"`);
           out+=line(center-7,302,center+7,302,col,1)+line(center-7,308,center+7,308,col,1)+line(center-7,314,center+7,314,col,1);
-          if(resolved&&!winner) out+=path(`M${center-8},297 l16,20 m0,-20 l-16,20`,C.ghost,2);
+          if(resolved&&!winner) out+=path(`M${center-8},297 l16,20 m0,-20 l-16,20`,C.candidate,2);
           out+='</g>';
         });
       }
@@ -157,16 +181,16 @@
       const matched=phase==='mapped',col=matched?C.match:C.candidate,target=sx((c.start+c.regionEnd)/2);
       // A single magnified reference strip is reused for every candidate and fragment.
       let out=`<g opacity="${reveal}">`;
-      out+=path(`M${target-6},327 Q${target-16},365 ${LEFT},390`,'#cbd9cf',1.2);
-      out+=path(`M${target+6},327 Q${target+16},365 ${RIGHT},390`,'#cbd9cf',1.2);
+      out+=path(`M${target-6},327 Q${target-16},365 ${LEFT},390`,'#536980',1.2);
+      out+=path(`M${target+6},327 Q${target+16},365 ${RIGHT},390`,'#536980',1.2);
       out+=label(LEFT,386,'Reference window',14,C.muted);
       out+=gc(c.gc,LEFT,430,WIDTH,33);
-      out+=line(LEFT,468,RIGHT,468,'#c6d6cb');
+      out+=line(LEFT,468,RIGHT,468,'#37516c');
       const prior=c.events.slice(0,index+1),best=prior.length?Math.max(...prior.map(e=>e.shared)):0;
       const bestEvent=c.events.find(e=>e.shared===best);
       if(phase==='slide'&&bestEvent&&best>0) out+=rect(x(bestEvent.position),425,w,43,'none',3,`stroke="${C.match}" stroke-width="1" stroke-dasharray="4 5" opacity=".32"`);
       out+=gc(f.queryGC,left,410,w,9,true);
-      out+=rect(left,425,w,43,matched?'#1f67421a':'#b7833110',3,`stroke="${col}" stroke-width="2"`);
+      out+=rect(left,425,w,43,matched?'#b3a3ff18':'#ffb1680d',3,`stroke="${col}" stroke-width="2"`);
       out+=line(left,420,left,472,col,2)+line(right,420,right,472,col,2);
       // Green strokes locate real shared bottom-s minimizers; no hash labels or scores.
       event.matches.forEach(p=>{
@@ -186,7 +210,7 @@
       if(!force&&frame===lastFrame)return;lastFrame=frame;
       const s=state(time);
       const layers=candidates(s);
-      drawing.innerHTML=layers.back+genomeContext(s)+layers.front+windowView(s)+
+      drawing.innerHTML=backdrop+layers.back+genomeContext(s)+layers.front+windowView(s)+
         rect(344,563,9,9,C.query,2)+label(361,572,'Query',13,C.muted)+
         rect(433,563,9,9,C.candidate,2)+label(450,572,'Candidate',13,C.muted)+
         rect(551,563,9,9,C.match,2)+label(568,572,'Matched',13,C.muted);
