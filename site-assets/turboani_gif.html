@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080f19">
+  <title>TurboANI · High-resolution genome fragment mapping</title>
+  <style>
+    html,body { width:100%;height:100%;margin:0;overflow:hidden;background:#080f19;color-scheme:dark; }
+    body { font:14px/1.5 Helvetica,Arial,sans-serif;color:#a5b9d2; }
+    #animation { display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain; }
+    #animation[hidden],#loading[hidden] { display:none; }
+    #loading { position:absolute;inset:0;display:grid;place-content:center;text-align:center; }
+    #loading a { display:block;margin-top:8px;color:#53e7cf; }
+  </style>
+</head>
+<body>
+  <img id="animation" width="2000" height="1220" alt="TurboANI maps three distant query fragments by selecting reference windows, dropping weaker candidates and sliding MinHash to the best matches." hidden>
+  <div id="loading" role="status">Loading animation…</div>
+  <script>
+  "use strict";
+  (() => {
+    const img=document.getElementById('animation');
+    const loading=document.getElementById('loading');
+    const duration=41250;
+    let parentVisible=window.parent===window;
+    let blobPromise,objectURL,timer,run=0;
+    const notify=type=>{
+      if(window.parent!==window)window.parent.postMessage({type},location.origin);
+    };
+    const stop=()=>{
+      ++run;clearTimeout(timer);img.onload=null;img.onerror=null;
+      img.removeAttribute('src');img.hidden=true;
+      if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null;}
+    };
+    async function start() {
+      stop();
+      const currentRun=run;
+      const showError=()=>{
+        if(currentRun!==run)return;
+        blobPromise=null;
+        document.documentElement.dataset.ready='error';
+        document.documentElement.dataset.playback='error';
+        loading.hidden=false;
+        loading.innerHTML='Animation unavailable.<a href="turboani_search.html" target="_blank" rel="noopener">Open the standalone animation</a>';
+      };
+      document.documentElement.dataset.ready='loading';
+      document.documentElement.dataset.playback='loading';
+      loading.hidden=false;
+      notify('turboani-start');
+      try {
+        blobPromise ||= fetch('./TurboANI_2000x1220.gif').then(response=>{
+          if(!response.ok)throw new Error('Animation unavailable');
+          return response.blob();
+        });
+        const blob=await blobPromise;
+        if(currentRun!==run||!parentVisible||document.hidden)return;
+        objectURL=URL.createObjectURL(blob);
+        img.onload=()=>{
+          if(currentRun!==run)return;
+          img.hidden=false;loading.hidden=true;
+          document.documentElement.dataset.ready='true';
+          document.documentElement.dataset.playback='playing';
+          document.documentElement.dataset.resolution='2000x1220';
+          timer=setTimeout(()=>{
+            document.documentElement.dataset.playback='complete';
+            notify('turboani-complete');
+          },duration);
+        };
+        img.onerror=showError;
+        img.src=objectURL;
+      } catch {
+        showError();
+      }
+    }
+    window.addEventListener('message',event=>{
+      if(event.source!==window.parent||event.data?.type!=='turboani-visibility')return;
+      const wasVisible=parentVisible;
+      parentVisible=Boolean(event.data.visible);
+      if(!parentVisible){stop();document.documentElement.dataset.playback='hidden';}
+      else if(event.data.autoplay||!wasVisible)start();
+    });
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden)stop();else if(parentVisible)start();
+    });
+    if(parentVisible)start();
+  })();
+  </script>
+</body>
+</html>
