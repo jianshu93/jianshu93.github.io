@@ -16052,6 +16052,8 @@ function renderLinks(links, level) {
     isStrokeLinearGradient: true,
     gradientStopColors: importantGradientStopColors,
     lineWidth: importantLinkWidth * canvasScale,
+    shadowColor: this.viewParams.importantLinkShadowColor || "",
+    shadowBlur: (this.viewParams.linkShadowBlur || 0) * canvasScale * 0.35,
     lineCap: "round"
   });
 }
@@ -16079,6 +16081,8 @@ function renderInProcessLinks(inProcessLinks, level) {
     isStrokeLinearGradient: true,
     gradientStopColors: normalGradientStopColors,
     lineWidth: normalLinkWidth * canvasScale,
+    shadowColor: this.viewParams.normalLinkShadowColor || "",
+    shadowBlur: (this.viewParams.linkShadowBlur || 0) * canvasScale,
     lineCap: "round"
   });
   const importantLinksPointsList = inProcessLinks.filter((link) => link.type >= 3 /* Searched */).map((link) => {
@@ -16093,6 +16097,8 @@ function renderInProcessLinks(inProcessLinks, level) {
     isStrokeLinearGradient: true,
     gradientStopColors: importantGradientStopColors,
     lineWidth: importantLinkWidth * canvasScale,
+    shadowColor: this.viewParams.importantLinkShadowColor || "",
+    shadowBlur: (this.viewParams.linkShadowBlur || 0) * canvasScale,
     lineCap: "round"
   });
 }
@@ -16125,6 +16131,8 @@ function renderEntryAndTargetLinks(showEntryNodes, inprocessEntryNodes, level) {
     isStrokeLinearGradient: true,
     gradientStopColors: importantGradientStopColors,
     lineWidth: importantLinkWidth * canvasScale,
+    shadowColor: this.viewParams.importantLinkShadowColor || "",
+    shadowBlur: (this.viewParams.linkShadowBlur || 0) * canvasScale * 0.35,
     lineCap: "round"
   });
   const targetLinkPointsList = showEntryNodes.length === 0 ? [] : [
@@ -16141,6 +16149,8 @@ function renderEntryAndTargetLinks(showEntryNodes, inprocessEntryNodes, level) {
     isStrokeLinearGradient: true,
     gradientStopColors: targetGradientStopColors,
     lineWidth: targetLinkWidth * canvasScale,
+    shadowColor: this.viewParams.targetLinkShadowColor || "",
+    shadowBlur: (this.viewParams.linkShadowBlur || 0) * canvasScale * 0.35,
     lineCap: "round"
   });
   const inprocessPointsList = inprocessEntryNodes.map(
@@ -16161,6 +16171,8 @@ function renderEntryAndTargetLinks(showEntryNodes, inprocessEntryNodes, level) {
     isStrokeLinearGradient: true,
     gradientStopColors: importantGradientStopColors,
     lineWidth: importantLinkWidth * canvasScale,
+    shadowColor: this.viewParams.importantLinkShadowColor || "",
+    shadowBlur: (this.viewParams.linkShadowBlur || 0) * canvasScale,
     lineCap: "round"
   });
   const inProcessTargetLinkPointsList = inprocessEntryNodes.length === 0 ? [] : [
@@ -16181,6 +16193,8 @@ function renderEntryAndTargetLinks(showEntryNodes, inprocessEntryNodes, level) {
     isStrokeLinearGradient: true,
     gradientStopColors: targetGradientStopColors,
     lineWidth: targetLinkWidth * canvasScale,
+    shadowColor: this.viewParams.targetLinkShadowColor || "",
+    shadowBlur: (this.viewParams.linkShadowBlur || 0) * canvasScale,
     lineCap: "round"
   });
   drawEllipses({

@@ -14,7 +14,7 @@
     #loading[hidden] { display: none; }
     #loading a { display: block; color: #d7eaff; margin-top: 12px; }
     #feder-timer [role="button"] { cursor: pointer; }
-    #feder-timer [role="button"]:focus-visible { outline: 2px solid #fffc85; outline-offset: 3px; }
+    #feder-timer [role="button"]:focus-visible { outline: 2px solid #ffb168; outline-offset: 3px; }
     #stage .panel-item-title { background: transparent; }
   </style>
 </head>
@@ -23,7 +23,7 @@
   <div id="stage" aria-label="Animated HNSW graph search"></div>
   <script type="module">
     // Adapted from the supplied hnsw_search.html using its original Feder renderer.
-    import { FederView } from "./hnsw/feder-1.0.7.mjs?v=navy";
+    import { FederView } from "./hnsw/feder-1.0.7.mjs?v=glow";
 
     const stage = document.querySelector("#stage");
     const loading = document.querySelector("#loading");
@@ -75,6 +75,26 @@
         height: 480,
         canvasScale: 2,
         backgroundColor: "#080f19",
+        coarseNodeFill: "#53e7cf",
+        coarseNodeOpacity: 0.65,
+        candidateNodeFill: "#ffb168",
+        candidateNodeOpacity: 0.95,
+        fineNodeFill: "#b3a3ff",
+        targetNodeFill: "#f1f7ff",
+        nodeShadowBlur: 7,
+        layerDotFill: "#a5b9d2",
+        layerDotOpacity: 0.25,
+        layerBorderStroke: "#7292b3",
+        layerGradientStopColors: [[0.1, "#b3a3ff30"], [0.9, "#080f1900"]],
+        normalGradientStopColors: [[0, "#37516c4d"], [1, "#53e7cf66"]],
+        importantGradientStopColors: [[0, "#b3a3ff55"], [1, "#ffb168ff"]],
+        targetGradientStopColors: [[0, "#53e7cf00"], [1, "#53e7cfcc"]],
+        normalLinkShadowColor: "#53e7cf",
+        importantLinkShadowColor: "#ffb168",
+        targetLinkShadowColor: "#53e7cf",
+        linkShadowBlur: 6,
+        clickedNodeStroke: "#b3a3ff",
+        tipLineColor: "#ffb168",
         staticPanelWidth: 190
       });
       for (const panel of [renderer.view.staticPanel, renderer.view.clickedPanel]) {
