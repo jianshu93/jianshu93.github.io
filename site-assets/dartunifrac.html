@@ -97,8 +97,8 @@ footer{padding:clamp(10px,2vh,28px) 0 clamp(10px,2.35vh,26px)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* In the research carousel the site controls playback. The standalone page retains all controls. */
 html.embedded, .embedded body { height:100%; overflow:hidden }
-.embedded .wrap { width:96%; min-width:0; justify-content:center }
-.embedded header { height:6vw; min-height:0; gap:1vw }
+.embedded .wrap { width:90%; min-width:0; justify-content:center }
+.embedded header { height:3.8vw; min-height:0; gap:1vw }
 .embedded .brand { font-size:2.35vw }
 .embedded .hgroup { gap:1.65vw }
 .embedded .hgroup span { display:block; font-size:1.9vw; padding-left:1.65vw }
@@ -447,7 +447,8 @@ tree.forEach(p=>{
 const endPoint=(a,r)=>point(cx,cy,a,r);
 function treeBase(){
  const c=document.createElement('canvas');
- c.width=1640;c.height=1160;
+ const density=Math.max(2,scale);
+ c.width=Math.ceil(820*density);c.height=Math.ceil(580*density);
  const old=g;g=c.getContext('2d');g.setTransform(c.width/820,0,0,c.height/580,0,0);
  g.lineCap='round';g.lineJoin='round';
  halo(cx,cy,300,'#2767a9',.17);
@@ -638,8 +639,8 @@ function show(){
 function resize(){
  medium=midsize.matches;small=medium||mobile.matches;
  const w=small?820:1360,h=medium?1060:small?1550:848;
- const r=clip(art.getBoundingClientRect().width*(window.devicePixelRatio||1)/w,1,2.5);
- art.width=Math.round(r*w);art.height=Math.round(r*h);scale=art.width/w;show();
+ const r=clip(art.getBoundingClientRect().width*(window.devicePixelRatio||1)/w,2,4);
+ art.width=Math.round(r*w);art.height=Math.round(r*h);scale=art.width/w;treeCache=null;show();
 }
 function tick(ms){
  if(!playing)return;

@@ -12,12 +12,14 @@
     body { display:grid; place-items:center; min-height:100vh; color:#f1f7ff; font-family:Helvetica,Arial,sans-serif; }
     #scene { display:block; width:100%; max-width:1100px; height:auto; margin:auto; overflow:visible; }
     svg text { font-family:Helvetica,Arial,sans-serif; }
+    html.embedded,.embedded body { height:100%;min-height:0;overflow:hidden; }
+    .embedded #scene { max-width:none; }
     @media (max-width:680px) {
-      #drawing text { font-size:20px; }
-      #drawing text[font-size="23"] { font-size:30px; }
-      #drawing text[font-size="16"] { font-size:23px; }
-      #drawing text[font-size="12"] { font-size:16px; }
-      #drawing text[font-size="13"] { font-size:18px; }
+      html:not(.embedded) #drawing text { font-size:20px; }
+      html:not(.embedded) #drawing text[font-size="23"] { font-size:30px; }
+      html:not(.embedded) #drawing text[font-size="16"] { font-size:23px; }
+      html:not(.embedded) #drawing text[font-size="12"] { font-size:16px; }
+      html:not(.embedded) #drawing text[font-size="13"] { font-size:18px; }
     }
   </style>
 </head>
@@ -34,6 +36,11 @@
   (() => {
     const D=JSON.parse(document.getElementById('traceData').textContent);
     const drawing=document.getElementById('drawing');
+    const embedded=window.parent!==window;
+    if(embedded)document.documentElement.classList.add('embedded');
+    const notify=type=>{
+      if(embedded)window.parent.postMessage({type},location.protocol==='file:'?'*':location.origin);
+    };
     // Share the navy, mint, amber and violet palette with the DartUniFrac film.
     const C={ink:'#f1f7ff',muted:'#a5b9d2',line:'#37516c',query:'#53e7cf',candidate:'#ffb168',match:'#b3a3ff',ghost:'#536980'};
     const backdrop=`<defs>
@@ -45,7 +52,7 @@
     </defs><rect width="1000" height="610" fill="url(#night)"/><rect width="1000" height="610" fill="url(#blueAtmosphere)"/>`;
     const LEFT=58,RIGHT=942,WIDTH=RIGHT-LEFT,PER=13.25,TOTAL=PER*3;
     let time=matchMedia('(prefers-reduced-motion: reduce)').matches?TOTAL:0;
-    let previous=null,parentVisible=true,lastFrame=-1;
+    let previous=null,parentVisible=!embedded,parentPaused=false,lastFrame=-1,completionNotified=false;
     const fmt=n=>Math.round(n).toLocaleString('en-US');
     const range=(start,end)=>`${fmt(start+1)}–${fmt(end)} bp`;
     const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
@@ -216,19 +223,24 @@
         rect(551,563,9,9,C.match,2)+label(568,572,'Matched',13,C.muted);
       const root=document.documentElement;
       root.dataset.ready='true';root.dataset.fragment=s.fi+1;root.dataset.phase=s.phase;
-      root.dataset.playback=s.complete?'complete':'playing';
+      root.dataset.playback=s.complete?'complete':parentPaused?'paused':'playing';
       root.dataset.queryRange=range(s.f.queryStart,s.f.queryStart+3000);
       root.dataset.referenceRange=s.phase==='mapped'?range(s.f.winner.start,s.f.winner.end):'';
+      if(s.complete&&!completionNotified){completionNotified=true;notify('turboani-complete');}
     }
     function tick(now) {
-      if(previous!==null&&parentVisible&&!document.hidden&&time<TOTAL) time=Math.min(TOTAL,time+Math.min(.1,(now-previous)/1000));
+      if(previous!==null&&parentVisible&&!parentPaused&&!document.hidden&&time<TOTAL) time=Math.min(TOTAL,time+Math.min(.1,(now-previous)/1000));
       previous=now;render();requestAnimationFrame(tick);
     }
     document.addEventListener('visibilitychange',()=>{previous=null;});
     window.addEventListener('message',event=>{
-      if(event.source!==window.parent||!['turboani-visibility','hnsw-visibility'].includes(event.data?.type))return;
-      parentVisible=Boolean(event.data.visible);previous=null;
-      if(parentVisible&&event.data.autoplay){time=matchMedia('(prefers-reduced-motion: reduce)').matches?TOTAL:0;render(true);}
+      if(event.source!==window.parent||event.origin!==location.origin||event.data?.type!=='turboani-visibility')return;
+      parentVisible=Boolean(event.data.visible);parentPaused=Boolean(event.data.paused);previous=null;
+      if(parentVisible&&event.data.autoplay){
+        time=matchMedia('(prefers-reduced-motion: reduce)').matches?TOTAL:0;
+        completionNotified=false;notify('turboani-start');
+      }
+      render(true);
     });
     render(true);requestAnimationFrame(tick);
   })();
