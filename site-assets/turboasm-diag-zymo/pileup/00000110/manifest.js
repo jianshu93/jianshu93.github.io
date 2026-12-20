@@ -1,0 +1,1 @@
+window.turboasmPileupReceive("m:110",{"version":1,"contig":110,"length":57629,"circular":true,"tile_bases":50000,"tiles":[{"tile":0,"parts":1,"records":52},{"tile":1,"parts":1,"records":14}],"records":56});
