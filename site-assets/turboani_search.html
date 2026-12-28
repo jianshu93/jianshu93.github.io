@@ -93,7 +93,7 @@
     }
     function mappedLink(f,opacity=1) {
       const x=qGenomeX(f.queryStart+f.length/2),r=sx((f.winner.start+f.winner.end)/2);
-      return `<g opacity="${opacity}">`+path(`M${x},112 C${x},244 ${r},242 ${r},299`,C.match,1.6)+rect(r-3,297,6,24,C.match,2)+`</g>`;
+      return `<g opacity="${opacity}">`+path(`M${x},112 C${x},244 ${r},242 ${r},299`,C.match,3.2)+rect(r-3,297,6,24,C.match,2)+`</g>`;
     }
     function genomeContext(s) {
       const {f,fi,local,phase}=s;
@@ -114,8 +114,8 @@
       out+=label(LEFT,128,D.query.contig,12,C.muted);
       out+=label(RIGHT,128,fmt(D.query.contigLength)+' bp',12,C.muted,'end');
       const x=mix(focus-3,LEFT,zoom),y=mix(98,155,zoom),w=mix(6,WIDTH,zoom),h=mix(13,29,zoom);
-      out+=line(focus-3,113,x,y-5,'#53738e',1.1,'stroke-dasharray="3 4"');
-      out+=line(focus+3,113,x+w,y-5,'#53738e',1.1,'stroke-dasharray="3 4"');
+      out+=line(focus-3,113,x,y-5,'#53738e',2.2,'stroke-dasharray="3 4"');
+      out+=line(focus+3,113,x+w,y-5,'#53738e',2.2,'stroke-dasharray="3 4"');
       if(fi>0&&local<.35)out+=`<g opacity="${1-smooth(local/.35)}">${gc(D.fragments[fi-1].queryGC,LEFT,155,WIDTH,29,true)}</g>`;
       out+=gc(f.queryGC,x,y,w,h,true);
       out+=rect(x,y-4,w,h+8,'none',3,`stroke="${color}" stroke-width="2"`);
@@ -138,8 +138,8 @@
         out+=`<g opacity="${opacity}">`;
         for(let i=0;i<n;i++) {
           const [q,r]=f.seedHits[i],end=sx(r),start=qx(f.queryStart+q,f);
-          out+=path(`M${start},222 Q${(start+end)/2},258 ${end},300`,'#77bdb5',.8,'opacity=".6"');
-          out+=line(end,298,end,320,'#74b9a7',1);
+          out+=path(`M${start},222 Q${(start+end)/2},258 ${end},300`,'#77bdb5',1.6,'opacity=".6"');
+          out+=line(end,298,end,320,'#74b9a7',2);
         }
         out+='</g>';
       }
@@ -188,8 +188,8 @@
       const matched=phase==='mapped',col=matched?C.match:C.candidate,target=sx((c.start+c.regionEnd)/2);
       // A single magnified reference strip is reused for every candidate and fragment.
       let out=`<g opacity="${reveal}">`;
-      out+=path(`M${target-6},327 Q${target-16},365 ${LEFT},390`,'#536980',1.2);
-      out+=path(`M${target+6},327 Q${target+16},365 ${RIGHT},390`,'#536980',1.2);
+      out+=path(`M${target-6},327 Q${target-16},365 ${LEFT},390`,'#536980',2.4);
+      out+=path(`M${target+6},327 Q${target+16},365 ${RIGHT},390`,'#536980',2.4);
       out+=label(LEFT,386,'Reference window',14,C.muted);
       out+=gc(c.gc,LEFT,430,WIDTH,33);
       out+=line(LEFT,468,RIGHT,468,'#37516c');
@@ -202,7 +202,7 @@
       // Green strokes locate real shared bottom-s minimizers; no hash labels or scores.
       event.matches.forEach(p=>{
         const xx=x(p);
-        if(xx>=left&&xx<=right)out+=line(xx,435,xx,458,C.match,2,`opacity="${.35+.6*event.shared/c.bestShared}"`);
+        if(xx>=left&&xx<=right)out+=line(xx,435,xx,458,C.match,4,`opacity="${.35+.6*event.shared/c.bestShared}"`);
       });
       const middle=(left+right)/2;
       out+=label(middle,402,matched?'Mapped':'MinHash',15,matched?C.match:C.query,'middle',500);
